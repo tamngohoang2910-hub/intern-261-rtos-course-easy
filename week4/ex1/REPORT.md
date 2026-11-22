@@ -1,6 +1,6 @@
 # Report — Week 4 / Ex1 (Design doc)
 
-`student_id`: ______    Commit của PREDICTION.md: ______
+`student_id`: __2413062____    Commit của PREDICTION.md: ______
 
 > File này ĐÓNG VAI TRÒ design doc 2–3 trang nộp cho mentor duyệt trước khi
 > viết code. Điền đủ số liệu — không mô tả chung chung.
@@ -8,29 +8,35 @@
 ## 1. Task diagram
 Mô tả (sơ đồ ASCII hoặc ảnh chèn vào) luồng: ISR lấy mẫu MPU6050 → hàng đợi
 → task xử lý → task ghi UART. Ghi rõ priority từng task.
-
+![so_do](image/sodo.png)
 ## 2. Timing budget
 | Đại lượng | Công thức / nguồn số liệu | Giá trị |
 |---|---|---|
-| Chu kỳ lấy mẫu | 1 / `SAMPLE_RATE_HZ` | |
-| Latency ISR→task (đo thật, week3/ex1) | | |
-| Thời gian xử lý 1 mẫu (ước lượng) | | |
-| Tổng so với `ISR_TO_PROC_DEADLINE_US` | | Đạt / Không đạt |
+| Chu kỳ lấy mẫu | 1 / `SAMPLE_RATE_HZ`=1/500 |2000us |
+| Latency ISR→task (đo thật, week3/ex1) | [Xem số liệu](../../week3/ex1/REPORT.md)  |13us |
+| Thời gian xử lý 1 mẫu (ước lượng) |  | 50 |
+| Tổng so với `ISR_TO_PROC_DEADLINE_US` | | Đạt |
 
 ## 3. RAM budget
 | Thành phần | Kích thước | Ghi chú |
 |---|---|---|
-| Queue (độ dài × cỡ phần tử) | | |
-| Stack task lấy mẫu | | |
-| Stack task xử lý | | |
-| Stack task ghi UART | | |
-| **Tổng** | | So với `MAX_HEAP_BYTES` |
+| Queue (độ dài × cỡ phần tử) | (6+16)*16= | 352 |
+| Stack task lấy mẫu | 0 byte | do dùng Timer ISR |
+| Stack task xử lý | 128 word +96 byte = 608 byte | |
+| Stack task ghi UART | 256 word +96 byte= 1120 byte | |
+| Stack task idle | 128 word +96 byte = 608 byte | |
+| Overhead | 16 + 100 + 512 =628 | |
+| **Tổng** | 3316 | So với `MAX_HEAP_BYTES` |
 
 ## 4. Lựa chọn API đồng bộ
 Queue / event group / stream buffer — vì sao chọn cái này cho pipeline này.
-
+- Nên chọn queue cho pipeline này vì một số lí do sau:
++ Với event group: cách này không chứa các mẫu nên phải lưu mẫu ở 1 nơi khác. Ngoài ra khi ISR set bit 2 lần nhưng task đọc chưa kịp thì sẽ làm mất mẫu mà không hề biết. 
++ Với stream buffer: cách này khi buffer sắp đầy thì nhận bao nhiêu byte sẽ ghi bấy nhiêu, từ đó làm lệch các giá trị gửi phía sau sẽ gây sai kết quả đọc.
++ Với queue: nên dùng cách này do có thể lưu các mẫu và mỗi mẫu trong queue sẽ có kích thước cố định là 16 byte.
 ## 5. Xử lý khi hàng đợi đầy
 Drop mẫu mới hay mẫu cũ? Có đếm số mẫu bị rớt để báo cáo ở ex3 không?
-
+- Drop mẫu mới, với queue_raw, khi đầy thì sẽ bỏ mẫu mới đó và tăng drop_raw. Còn với queue_out sau khi đầy thì proc_task sẽ bỏ mẫu vừa xử lí xong và tăng drop_proc.
+- Có đếm số mẫu bị drop (queue_raw là đầy thì tăng drop_raw, proc_task đầy thì tăng drop_proc).
 ## 6. Mentor duyệt
 Chữ ký / ghi chú của mentor sau buổi duyệt thiết kế: ______
