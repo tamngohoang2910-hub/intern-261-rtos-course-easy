@@ -15,9 +15,8 @@ Mô tả (sơ đồ ASCII hoặc ảnh chèn vào) luồng: ISR lấy mẫu MPU6
 | Chu kỳ lấy mẫu | 1 / `SAMPLE_RATE_HZ`=1/500 |2000us |
 | Latency ISR→task (đo thật, week3/ex1) | [w3/ex1](../../week3/ex1/REPORT.md)  | 13us |
 | Thời gian xử lý 1 mẫu (ước lượng) | [prediction](../../week4/ex1/PREDICTION.md) | 50us |
-| Tổng so với `ISR_TO_PROC_DEADLINE_US`=500us | t_total = t_latency ISR→task + T_proc = 13+50=63us <500us. Deadline ở đây tính bằng t2-t0 với t0= lúc mẫu đã nằm trong RAM (sau khi sensor_task đọc I2C xong,
-ghi timestamp DWT, ngay trước xQueueSend vào queue_raw), t2 = lúc process_task gửi xong vào
-queue_out| Đạt |
+| T_read: đọc I2C 14 byte 400 kHz | (9 + 9 + 9 + 14×9) = 153 bit / 400 kHz | 382.5 us |
+| Tổng so với `ISR_TO_PROC_DEADLINE_US`=500us | t_total = t_latency ISR→task + T_read + T_proc = 13+382.5+50=445.5us <500us.| Đạt |
 
 ## 3. RAM budget
 | Thành phần | Kích thước | Ghi chú |
@@ -29,7 +28,7 @@ queue_out| Đạt |
 | Stack task idle | 128 word  = 512 byte | |
 | Bộ đệm UART | 16*16=256 byte | là số mẫu mỗi khối ghi ra UART |
 | Overhead | 96*4 | là TCB và header của 4 task đã căn lề heap_4 |
-| **Tổng** | 3712 | nhỏ hơn LOG_BLOCK_SAMPLES nên đạt|
+| **Tổng** | 3712 | nhỏ hơn MAX_HEAP_BYTES = 10240 B nên đạt, dư 10240 - 3712 = 6528 byte|
 
 ## 4. Lựa chọn API đồng bộ
 Queue / event group / stream buffer — vì sao chọn cái này cho pipeline này.
