@@ -27,7 +27,7 @@ Mô tả (sơ đồ ASCII hoặc ảnh chèn vào) luồng: ISR lấy mẫu MPU6
 | Stack task ghi UART | 256 word= 1024 byte | |
 | Stack task idle | 128 word  = 512 byte | |
 | Bộ đệm UART | 16*16=256 byte | là số mẫu mỗi khối ghi ra UART |
-| Overhead | 96*4 | là TCB và header của 4 task đã căn lề heap_4 |
+| Overhead | 96*4 | là TCB và header của 4 task đã căn lề heap_4|
 | **Tổng** | 3712 | nhỏ hơn MAX_HEAP_BYTES = 10240 B nên đạt, dư 10240 - 3712 = 6528 byte|
 
 ## 4. Lựa chọn API đồng bộ
