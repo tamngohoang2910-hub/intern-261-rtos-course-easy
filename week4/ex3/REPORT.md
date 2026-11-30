@@ -22,10 +22,18 @@ Mô tả task nhiễu / cơ chế ép worst-case đã dùng.
 
 Ảnh logic analyzer đính kèm.
 ![latency](image/latency.png)
-- Cạnh đầu kênh 1 là khi có ISR mỗi 2ms, cạnh đầu kênh 2 là bắt đầu process_task.
+- Cạnh đầu kênh 0 là khi có ISR mỗi 2ms, cạnh đầu kênh 1 là bắt đầu process_task.
 ## 4. Phân tích (nếu không đạt)
 Nguyên nhân cụ thể + đề xuất sửa (không bắt buộc phải sửa, chỉ cần phân
 tích đúng).
-
+- Nguyên nhân cụ thể là do thời gian đọc I2C trong sensor_task khá lâu (382.5us) nên sẽ làm latency lớn.
+- Đề xuất: Khi nhận notify,
+sensor_task gửi ngay mẫu đã đọc ở chu kỳ trước vào queue, rồi mới đọc I2C cho chu kỳ sau. Đồng thời đặt process_task priority 3 > sensor_task 2 để process_task preempt ngay sau khi mẫu vào queue, thay vì phải đợi sensor_task đọc I2C xong. Làm như vậy sẽ đẩy nhanh thời điểm process task nhưng lại làm mẫu được xử lý cũ hơn khoảng 1,5 ms.
 ## 5. Lệch so với dự đoán
 Mỗi mục lệch + nguyên nhân.
+| | Dự đoán | Đo được | Lệch |Nguyên nhân|
+|---|---|---|---|---|
+| Latency ISR→xử lý (worst-case) | 500us với tải giả 54.5us | 560.708us | 60.708us| Dự đoán chưa tính hết overhead: vào/thoát ISR, context switch qua PendSV, SysTick và các đoạn critical section làm trễ thêm|
+| HWM sensor task | 130 byte | 488 byte| 358 byte| thực tế call depth nông và không gọi hàm nặng như printf/float|
+| HWM process task | 160 | 488 |328 byte|Giống sensor task. Hai task cùng ra 488 cho thấy chúng có cùng kích thước stack và đường gọi hàm nông, nên mức dùng thực tế nhỏ và giống nhau|
+| HWM logger task | 760 | 856 |96 byte|  Buffer định dạng chuỗi khai báo static/global hoặc truyền qua queue nên không nằm trên stack của task. Ngoài ra, ngắt chạy trên MSP, không tính vào stack của task |
